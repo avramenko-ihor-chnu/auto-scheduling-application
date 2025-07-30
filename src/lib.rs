@@ -1,5 +1,5 @@
+#![allow(dead_code)]
 pub mod mock_data;
-#[derive(Clone, Copy)]
 struct Day {
     lesson1: Option<Lesson>,
     lesson2: Option<Lesson>,
@@ -22,7 +22,6 @@ impl Default for Day {
     }
 }
 
-#[derive(Clone, Copy)]
 struct Week {
     monday: Day,
     tuesday: Day,
@@ -45,7 +44,6 @@ impl Default for Week {
     }
 }
 
-#[derive(Clone, Copy)]
 struct DoubleWeek {
     even_week: Week,
     odd_week: Week,
@@ -62,47 +60,58 @@ impl Default for DoubleWeek {
 
 pub static NUMBER_OF_WEEKS_IN_SEMESTER: usize = 12; // TODO читати значиння з конфігу
 
-#[derive(Clone, Copy)]
 struct Lesson {
-    name: &'static str,
-    lesson_type: LessonType,
-    lesson_scope: LessonScope,
+    name: String,
+    the_type: LessonType,
+    is_mandatory: IsMandatory,
+    times_per_week: u8, // 1 або 2
+    complexity: u8, // TEMP placeholder для присунішого визначення складності заняття. TODO визначення складності по кількості кредитів.
+                    // 2 - легка складність, 3 - середня, 4 - висока
 }
 
-#[derive(Clone, Copy)]
 enum LessonType {
     Lecture,
     Laboratory,
     Practical,
 }
 
-#[derive(Clone, Copy)]
 enum LessonScope {
-    University,
-    Faculty,
-    Cathedra,
+    University(Vec<u16>), // TODO обробка данних буде відрузнятися в залежності від скопу
+    Faculty(Vec<u16>), // при скопі `кафедра` можна почато обробку як тільки отримав данні, інакше потріно очікувати данні з інших кафедер/факультетів.
+    Cathedra(Vec<u16>), // чим ширший скоп, тим раніше уроки будуть вбудовані у графіку.
+}
+
+enum IsMandatory {
+    Mandatory(LessonScope),
+    Elective(LessonScope),
 }
 
 struct Classroom {
-    number: u8,
+    id: u8,
     schedule: DoubleWeek,
     capacity: u16,
+    the_type: ClassroomType,
+}
+
+enum ClassroomType {
+    Lecture,    // Простора аудиторія для лекцій
+    Laboratory, // Аудиторія забезпеченна комп'ютерами та/або іншим обладнанням для проведення лаболаторних занять
+    Practical,  // Мала, не забезпечена, аудиторія для практичних занять
 }
 
 struct StudentGroup {
-    number: u16,
+    id: u16,
     schedule: DoubleWeek,
-    members: u8,
+    num_members: u8,
 }
 
-struct Teacher<'a> {
+struct Teacher {
     name: String,
     schedule: DoubleWeek,
-    specialization: TeacherSpecialization,
-    cathedra: &'a str,
+    specialization: Vec<TeacherSpecialization>,
+    lessons: Vec<Lesson>,
 }
 
-#[derive(Clone)]
 pub enum TeacherSpecialization {
     Lecturer,
     Practician,
@@ -110,45 +119,27 @@ pub enum TeacherSpecialization {
 }
 
 pub enum Faculty {
-    NauchnonaukovyiInstitutBiolohiiKhimiiTaBioresursiv,
-    NauchnonaukovyiInstitutFizykotekhnichnykhTaKompiuternykhNauk,
-    FakultetArkhitekturyBudivnytstvaTaDekoratyvnoPrykladnohoMystetstva,
-    HeohrafichnyiFakultet,
-    EkonomichnyiFakultet,
-    FakultetInozemnykhMov,
-    FakultetIstoriiPolitolohiiTaMizhnarodnykhVidnosyn,
-    FakultetMatematykyTaInformatyky,
-    FakultetPedahohikyPsykholohiiTaSotsialnoiRoboty,
-    FakultetFizychnoiKulturySportuTaReabilitatsii,
-    FilolohichnyiFakultet,
-    IurydychnyiFakultet,
+    ScientificInstituteOfBiologyChemistryAndBioresources,
+    ScientificInstituteOfPhysicalTechnicalAndComputerSciences,
+    FacultyOfArchitectureConstructionAndDecorativeAppliedArts,
+    GeographicalFaculty,
+    FacultyOfEconomics,
+    FacultyOfForeignLanguages,
+    FacultyOfHistoryPoliticalScienceAndInternationalRelations,
+    FacultyOfMathematicsAndComputerScience,
+    FacultyOfPedagogyPsychologyAndSocialWork,
+    FacultyOfPhysicalCultureSportsAndRehabilitation,
+    PhilologicalFaculty,
+    FacultyOfLaw,
 }
 
-pub struct FacultyDataWrapper {
-    pub vec_cathedra: Vec<String>, // Список каведер
-    pub vec_discipline: Vec<(
-        String, // Назва дисципліни
-        u8,     // курс: 1,2,3,4
-        // u8,     // семестр для викладання дисципліни; OPTIMIZE не потрібний семестр, так як факультету будуть відправлати данні окремо для кожного семестру
-        String, // каведра від якою подається дисципліна; TODO валідація відповідності із отриманим списком кафедер
-        String, // скоп дисципліни: кафедра, факультет, університет
-    )>,
-    pub vec_teachers: Vec<(
-        String,                // Ім'я викладача
-        String, // Кафедра на якій працює викладач; TODO валідація відповідності із отриманим списком кафедер
-        TeacherSpecialization, // Спеціалізація викладача: Лектор, практик, лаборант
-    )>,
-    pub vec_student_groups: Vec<(
-        u16,         // Номер групи: `101` для _1го_ курсу комп наук, `202` для _2го_ курсу для комп наук
-        String, // Кафедра до якої належить група; TODO валідація відповідності із отриманим списком кафедер
-        Vec<String>, // Список вибіркових дисциплін визначених для групи
-    )>,
-    // pub schedule: Option<[DoubleWeek; NUMBER_OF_WEEKS_IN_SEMESTER / 2 as usize]>,
+pub enum Subject {
+    Lecture,
+    Laboratory,
 }
 
-// impl FacultyDataWrapper {
-//     pub fn schedule_init(&mut self) -> () {
-// TODO error handle
-// self.schedule = Some([DoubleWeek::default(); NUMBER_OF_WEEKS_IN_SEMESTER / 2 as usize]) OPTIMIZE(???)
-//     }
-// }
+pub struct Cathedra {
+    name: String,
+    teachers: Vec<Teacher>,
+    student_groups: Vec<StudentGroup>,
+}
