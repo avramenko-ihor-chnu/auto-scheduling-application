@@ -2,7 +2,7 @@
 use std::ops;
 
 pub mod mock_data;
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 struct Day {
     lesson1: Option<Lesson>,
     lesson2: Option<Lesson>,
@@ -13,7 +13,7 @@ struct Day {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum LessonIdentifier {
+pub enum LessonIdentifier {
     Mon(u8),
     Tue(u8),
     Wed(u8),
@@ -23,11 +23,58 @@ enum LessonIdentifier {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum AdvancedLessonIdentifier {
+pub enum AdvancedLessonIdentifier {
     OddWeek(LessonIdentifier),
     EvenWeek(LessonIdentifier),
 }
 
+impl AdvancedLessonIdentifier {
+    pub fn toggle(&self) -> Self {
+        match self {
+            AdvancedLessonIdentifier::OddWeek(lesson_identifier) => {
+                AdvancedLessonIdentifier::EvenWeek(*lesson_identifier)
+            }
+            AdvancedLessonIdentifier::EvenWeek(lesson_identifier) => {
+                AdvancedLessonIdentifier::OddWeek(*lesson_identifier)
+            }
+        }
+    }
+
+    pub fn intersect(&self, other: &Self) -> Option<Self> {
+        match (self, other) {
+            (AdvancedLessonIdentifier::OddWeek(l1), AdvancedLessonIdentifier::OddWeek(l2))
+                if l1 == l2 =>
+            {
+                Some(*self)
+            }
+            (AdvancedLessonIdentifier::EvenWeek(l1), AdvancedLessonIdentifier::EvenWeek(l2))
+                if l1 == l2 =>
+            {
+                Some(*self)
+            }
+            _ => None,
+        }
+    }
+}
+
+fn intersect_advanced_lessons(
+    a: &[AdvancedLessonIdentifier],
+    b: &[AdvancedLessonIdentifier],
+) -> Vec<AdvancedLessonIdentifier> {
+    let mut result = Vec::new();
+
+    for item_a in a {
+        for item_b in b {
+            if let Some(intersected) = item_a.intersect(item_b) {
+                if !result.contains(&intersected) {
+                    result.push(intersected);
+                }
+            }
+        }
+    }
+
+    result
+}
 impl<'a> ops::BitXor for &Day {
     type Output = Option<u8>;
 
@@ -101,7 +148,7 @@ impl Default for Day {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 struct Week {
     monday: Day,
     tuesday: Day,
@@ -268,6 +315,7 @@ impl Default for Week {
     }
 }
 
+#[derive(Clone, Debug)]
 struct DoubleWeek {
     even_week: Week,
     odd_week: Week,
@@ -319,7 +367,7 @@ impl DoubleWeek {
         }
     }
 
-    fn intersect(&self, rha: Self) -> Option<Vec<AdvancedLessonIdentifier>> {
+    pub fn intersect(&self, rha: Self) -> Option<Vec<AdvancedLessonIdentifier>> {
         let left_free_lessons = self.get_free_space();
         let right_free_lessons = rha.get_free_space();
 
@@ -351,32 +399,86 @@ impl Default for DoubleWeek {
     }
 }
 
-pub static NUMBER_OF_WEEKS_IN_SEMESTER: usize = 12; // TODO читати значиння з конфігу
-
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 struct Lesson {
     name: String,
     the_type: LessonType,
     is_mandatory: IsMandatory,
     times_per_week: u8, // 1 або 2
-    complexity: u8, // TEMP placeholder для присунішого визначення складності заняття. TODO визначення складності по кількості кредитів.
+    complexity: u8, // TEMP placeholder для просунутішого визначення складності заняття. TODO визначення складності по кількості кредитів.
+}
+impl Lesson {
+    fn get_ids(&self) -> Vec<u16> {
+        let mut all_ids: Vec<u16> = Vec::new();
+
+        match &self.is_mandatory {
+            IsMandatory::Mandatory(lesson_scope) => match lesson_scope {
+                LessonScope::University(items) => {
+                    for i in items {
+                        if !all_ids.contains(i) {
+                            all_ids.push(*i);
+                        }
+                    }
+                }
+                LessonScope::Faculty(items) => {
+                    for i in items {
+                        if !all_ids.contains(i) {
+                            all_ids.push(*i);
+                        }
+                    }
+                }
+                LessonScope::Cathedra(items) => {
+                    for i in items {
+                        if !all_ids.contains(i) {
+                            all_ids.push(*i);
+                        }
+                    }
+                }
+            },
+            IsMandatory::Elective(lesson_scope) => match lesson_scope {
+                LessonScope::University(items) => {
+                    for i in items {
+                        if !all_ids.contains(i) {
+                            all_ids.push(*i);
+                        }
+                    }
+                }
+                LessonScope::Faculty(items) => {
+                    for i in items {
+                        if !all_ids.contains(i) {
+                            all_ids.push(*i);
+                        }
+                    }
+                }
+                LessonScope::Cathedra(items) => {
+                    for i in items {
+                        if !all_ids.contains(i) {
+                            all_ids.push(*i);
+                        }
+                    }
+                }
+            },
+        }
+
+        all_ids
+    }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 enum LessonType {
     Lecture,
     Laboratory,
     Practical,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 enum LessonScope {
     University(Vec<u16>), // TODO обробка данних буде відрузнятися в залежності від скопу
     Faculty(Vec<u16>), // при скопі `кафедра` можна почато обробку як тільки отримав данні, інакше потріно очікувати данні з інших кафедер/факультетів.
     Cathedra(Vec<u16>), // чим ширший скоп, тим раніше уроки будуть вбудовані у графіку.
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 enum IsMandatory {
     Mandatory(LessonScope),
     Elective(LessonScope),
@@ -389,18 +491,30 @@ pub struct Classroom {
     the_type: ClassroomType,
 }
 
+impl Classroom {
+    pub fn is_free(&self, les_id: &AdvancedLessonIdentifier) -> bool {
+        if self.schedule.get_free_space().unwrap().contains(les_id) {
+            return true;
+        } else {
+            return false;
+        }
+    }
+}
+
 enum ClassroomType {
     Lecture,    // Простора аудиторія для лекцій
     Laboratory, // Аудиторія забезпеченна комп'ютерами та/або іншим обладнанням для проведення лаболаторних занять
     Practical,  // Мала, не забезпечена, аудиторія для практичних занять
 }
 
+#[derive(Debug)]
 struct StudentGroup {
     id: u16,
     schedule: DoubleWeek,
     num_members: u8,
 }
 
+#[derive(Debug)]
 struct Teacher {
     name: String,
     schedule: DoubleWeek,
@@ -408,6 +522,7 @@ struct Teacher {
     lessons: Vec<Lesson>,
 }
 
+#[derive(Debug)]
 pub enum TeacherSpecialization {
     Lecturer,
     Practician,
@@ -434,10 +549,101 @@ pub enum Subject {
     Laboratory,
 }
 
+#[derive(Debug)]
 pub struct Cathedra {
     name: String,
     teachers: Vec<Teacher>,
     student_groups: Vec<StudentGroup>,
 }
 
-impl Cathedra {}
+impl Cathedra {
+    fn get_all_group_id(&self) -> Vec<u16> {
+        let mut all_group_id: Vec<u16> = Vec::new();
+        for s in &self.student_groups {
+            all_group_id.push(s.id);
+        }
+
+        all_group_id
+    }
+
+    fn get_teacher_by_name(&self, name: &str) -> Option<&Teacher> {
+        for t in &self.teachers {
+            if t.name == name {
+                return Some(&t);
+            }
+        }
+        None
+    }
+
+    fn get_all_id_teacher_can_handle(&self, name: &str) -> Option<Vec<u16>> {
+        let mut all_id_teacher_can_handle: Vec<u16> = Vec::new();
+        let teacher = self.get_teacher_by_name(name).unwrap();
+        for l in &teacher.lessons {
+            match &l.is_mandatory {
+                IsMandatory::Mandatory(lesson_scope) => match lesson_scope {
+                    LessonScope::University(items) => {
+                        for i in items {
+                            if !all_id_teacher_can_handle.contains(&i) {
+                                all_id_teacher_can_handle.push(*i);
+                            }
+                        }
+                    }
+                    LessonScope::Faculty(items) => {
+                        for i in items {
+                            if !all_id_teacher_can_handle.contains(&i) {
+                                all_id_teacher_can_handle.push(*i);
+                            }
+                        }
+                    }
+                    LessonScope::Cathedra(items) => {
+                        for i in items {
+                            if !all_id_teacher_can_handle.contains(&i) {
+                                all_id_teacher_can_handle.push(*i);
+                            }
+                        }
+                    }
+                },
+                IsMandatory::Elective(lesson_scope) => match lesson_scope {
+                    LessonScope::University(items) => {
+                        for i in items {
+                            if !all_id_teacher_can_handle.contains(&i) {
+                                all_id_teacher_can_handle.push(*i);
+                            }
+                        }
+                    }
+                    LessonScope::Faculty(items) => {
+                        for i in items {
+                            if !all_id_teacher_can_handle.contains(&i) {
+                                all_id_teacher_can_handle.push(*i);
+                            }
+                        }
+                    }
+                    LessonScope::Cathedra(items) => {
+                        for i in items {
+                            if !all_id_teacher_can_handle.contains(&i) {
+                                all_id_teacher_can_handle.push(*i);
+                            }
+                        }
+                    }
+                },
+            }
+        }
+        if all_id_teacher_can_handle.is_empty() {
+            None
+        } else {
+            Some(all_id_teacher_can_handle)
+        }
+    }
+
+    fn get_group_by_id(&self, id: u16) -> Option<&StudentGroup> {
+        let all_groups = &self.student_groups;
+        for ag in all_groups {
+            if ag.id == id {
+                Some(ag);
+            } else {
+                continue;
+            }
+        }
+        None
+    }
+}

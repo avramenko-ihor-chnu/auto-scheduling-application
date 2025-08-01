@@ -184,12 +184,57 @@ pub fn get_data_from_cathedra(faculty: Faculty) -> (Vec<Cathedra>, Vec<Classroom
                     }],
                 },
             ]),
-            vec![Classroom {
-                id: 31,
-                schedule: DoubleWeek::default(),
-                capacity: 100,
-                the_type: ClassroomType::Lecture,
-            }],
+            vec![
+                // TODO перевірити унікальність
+                Classroom {
+                    id: 32,
+                    schedule: DoubleWeek::default(),
+                    capacity: 30,
+                    the_type: ClassroomType::Laboratory,
+                },
+                Classroom {
+                    id: 39,
+                    schedule: DoubleWeek::default(),
+                    capacity: 150,
+                    the_type: ClassroomType::Lecture,
+                },
+                Classroom {
+                    id: 19,
+                    schedule: DoubleWeek::default(),
+                    capacity: 35,
+                    the_type: ClassroomType::Laboratory,
+                },
+                Classroom {
+                    id: 15,
+                    schedule: DoubleWeek::default(),
+                    capacity: 30,
+                    the_type: ClassroomType::Laboratory,
+                },
+                Classroom {
+                    id: 23,
+                    schedule: DoubleWeek::default(),
+                    capacity: 30,
+                    the_type: ClassroomType::Practical,
+                },
+                Classroom {
+                    id: 24,
+                    schedule: DoubleWeek::default(),
+                    capacity: 30,
+                    the_type: ClassroomType::Practical,
+                },
+                Classroom {
+                    id: 43,
+                    schedule: DoubleWeek::default(),
+                    capacity: 30,
+                    the_type: ClassroomType::Laboratory,
+                },
+                Classroom {
+                    id: 21,
+                    schedule: DoubleWeek::default(),
+                    capacity: 30,
+                    the_type: ClassroomType::Laboratory,
+                },
+            ],
         ),
         _ => unimplemented!(),
     }
