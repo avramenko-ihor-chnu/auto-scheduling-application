@@ -1,11 +1,10 @@
 // TEMP TEMP
-#![allow(unreachable_code)]
 use crate::{
     Cathedra, Classroom, ClassroomType, DoubleWeek, Faculty, Lesson, LessonType, StudentGroup,
     Teacher, TeacherSpecialization,
 };
 
-fn get_data_from_cathedra(faculty: Faculty) -> (Vec<Cathedra>, Vec<Classroom>) {
+pub fn get_data_from_cathedra(faculty: Faculty) -> (Vec<Cathedra>, Vec<Classroom>) {
     match faculty {
         Faculty::FacultyOfMathematicsAndComputerScience => (
             (vec![
