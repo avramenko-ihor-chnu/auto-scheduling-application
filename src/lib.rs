@@ -1,4 +1,5 @@
 #![allow(dead_code)]
+// XXX all `unwrap()` is TEMP
 use std::ops;
 
 pub mod mock_data;
@@ -75,6 +76,7 @@ fn intersect_advanced_lessons(
 
     result
 }
+
 impl<'a> ops::BitXor for &Day {
     type Output = Option<u8>;
 
@@ -243,6 +245,7 @@ impl Week {
     }
 
     fn raw_put_lesson(&mut self, lesson: Lesson, lesson_identifier: LessonIdentifier) {
+        // TODO Result<>
         match lesson_identifier {
             LessonIdentifier::Mon(l) => match l {
                 0 => self.monday.lesson1 = Some(lesson),
@@ -321,6 +324,42 @@ struct DoubleWeek {
     odd_week: Week,
 }
 
+fn advanced_put_lesson_3(
+    schedule1: &mut DoubleWeek,
+    schedule2: &mut DoubleWeek,
+    schedule3: &mut DoubleWeek,
+    lesson: &Lesson,
+    lesson_identifier: AdvancedLessonIdentifier,
+) {
+    /* TODO Result<> */
+    // TEMP, TODO написати макрос який кладе завдання довільній кількості розкладів одночасно.
+    // Такий макрос буде корисний для планування для загально-університетських вибіркових дисциплін
+    match lesson_identifier {
+        AdvancedLessonIdentifier::OddWeek(lesson_identifier) => {
+            schedule1
+                .odd_week
+                .raw_put_lesson(lesson.clone(), lesson_identifier);
+            schedule2
+                .odd_week
+                .raw_put_lesson(lesson.clone(), lesson_identifier);
+            schedule3
+                .odd_week
+                .raw_put_lesson(lesson.clone(), lesson_identifier);
+        }
+        AdvancedLessonIdentifier::EvenWeek(lesson_identifier) => {
+            schedule1
+                .even_week
+                .raw_put_lesson(lesson.clone(), lesson_identifier);
+            schedule2
+                .even_week
+                .raw_put_lesson(lesson.clone(), lesson_identifier);
+            schedule3
+                .even_week
+                .raw_put_lesson(lesson.clone(), lesson_identifier);
+        }
+    }
+}
+
 impl DoubleWeek {
     fn advanced_put_lesson(&mut self, lesson: Lesson, lesson_identifier: AdvancedLessonIdentifier) {
         match lesson_identifier {
@@ -333,6 +372,27 @@ impl DoubleWeek {
         }
     }
 
+    fn is_free(&self, lesson_identifier: &AdvancedLessonIdentifier) -> bool {
+        match lesson_identifier {
+            AdvancedLessonIdentifier::OddWeek(lesson_identifier) => {
+                match self.odd_week.get_free_space() {
+                    Some(l) => l.contains(lesson_identifier),
+                    None => false,
+                }
+            }
+            AdvancedLessonIdentifier::EvenWeek(lesson_identifier) => {
+                match self.even_week.get_free_space() {
+                    Some(l) => l.contains(lesson_identifier),
+                    None => false,
+                }
+            }
+        }
+    }
+
+    fn can_toggle(&self, lesson_identifier: &AdvancedLessonIdentifier) -> bool {
+        self.is_free(lesson_identifier) && self.is_free(&lesson_identifier.toggle())
+    }
+
     fn give_day_with_lowest_worth(&self) -> &Day {
         let weeks = [&self.even_week, &self.odd_week];
 
@@ -343,7 +403,7 @@ impl DoubleWeek {
             .unwrap()
     }
 
-    fn get_free_space(&self) -> Option<Vec<AdvancedLessonIdentifier>> {
+    fn advanced_get_free_space(&self) -> Option<Vec<AdvancedLessonIdentifier>> {
         let even_week_free_lessons = self.even_week.get_free_space();
         let odd_week_free_lessons = self.odd_week.get_free_space();
 
@@ -368,8 +428,8 @@ impl DoubleWeek {
     }
 
     pub fn intersect(&self, rha: Self) -> Option<Vec<AdvancedLessonIdentifier>> {
-        let left_free_lessons = self.get_free_space();
-        let right_free_lessons = rha.get_free_space();
+        let left_free_lessons = self.advanced_get_free_space();
+        let right_free_lessons = rha.advanced_get_free_space();
 
         match (left_free_lessons, right_free_lessons) {
             (Some(left), Some(right)) => {
@@ -493,7 +553,12 @@ pub struct Classroom {
 
 impl Classroom {
     pub fn is_free(&self, les_id: &AdvancedLessonIdentifier) -> bool {
-        if self.schedule.get_free_space().unwrap().contains(les_id) {
+        if self
+            .schedule
+            .advanced_get_free_space()
+            .unwrap()
+            .contains(les_id)
+        {
             return true;
         } else {
             return false;
@@ -522,6 +587,101 @@ struct Teacher {
     lessons: Vec<Lesson>,
 }
 
+impl Teacher {
+    fn can_serve_id(&self, id: u16) -> bool {
+        for l in &self.lessons {
+            if l.get_ids().contains(&id) {
+                return true;
+            }
+        }
+        false
+    }
+
+    fn pop_lessons_to_be_served(&mut self, student_group: StudentGroup) -> Result<&Lesson, String> {
+        let all_lessons_teach_can_serve_to_group = self.get_lessons_for_id(student_group.id);
+        match all_lessons_teach_can_serve_to_group {
+            Some(mut leson) => match leson.pop() {
+                Some(l) => Ok(l),
+                None => Err("Lesson colection exist but is empty".to_string()), // TODO так як ісунування пустої колекції не має сенсу, пуста колекція має бути замінена на `None`
+            },
+            None => Err("Got no lessons to serve".to_string()),
+        }
+    }
+
+    fn get_lessons_for_id(&self, id: u16) -> Option<Vec<&Lesson>> {
+        let mut all_lessons_for_id: Vec<&Lesson> = Vec::new();
+        for lesson in &self.lessons {
+            if lesson.get_ids().contains(&id) {
+                all_lessons_for_id.push(lesson);
+            }
+        }
+        if all_lessons_for_id.is_empty() {
+            None
+        } else {
+            Some(all_lessons_for_id)
+        }
+    }
+
+    pub fn get_groups_id(&self) -> Option<Vec<u16>> {
+        let mut all_groups_id: Vec<u16> = Vec::new();
+        for l in &self.lessons {
+            match &l.is_mandatory {
+                IsMandatory::Mandatory(lesson_scope) => match lesson_scope {
+                    LessonScope::University(items) => {
+                        for i in items {
+                            if !all_groups_id.contains(&i) {
+                                all_groups_id.push(*i);
+                            }
+                        }
+                    }
+                    LessonScope::Faculty(items) => {
+                        for i in items {
+                            if !all_groups_id.contains(&i) {
+                                all_groups_id.push(*i);
+                            }
+                        }
+                    }
+                    LessonScope::Cathedra(items) => {
+                        for i in items {
+                            if !all_groups_id.contains(&i) {
+                                all_groups_id.push(*i);
+                            }
+                        }
+                    }
+                },
+                IsMandatory::Elective(lesson_scope) => match lesson_scope {
+                    LessonScope::University(items) => {
+                        for i in items {
+                            if !all_groups_id.contains(&i) {
+                                all_groups_id.push(*i);
+                            }
+                        }
+                    }
+                    LessonScope::Faculty(items) => {
+                        for i in items {
+                            if !all_groups_id.contains(&i) {
+                                all_groups_id.push(*i);
+                            }
+                        }
+                    }
+                    LessonScope::Cathedra(items) => {
+                        for i in items {
+                            if !all_groups_id.contains(&i) {
+                                all_groups_id.push(*i);
+                            }
+                        }
+                    }
+                },
+            }
+        }
+        if all_groups_id.is_empty() {
+            None
+        } else {
+            Some(all_groups_id)
+        }
+    }
+}
+
 #[derive(Debug)]
 pub enum TeacherSpecialization {
     Lecturer,
@@ -530,6 +690,7 @@ pub enum TeacherSpecialization {
 }
 
 pub enum Faculty {
+    // TEMP для 'mock-data', потім буде відбуватися читання з файлу
     ScientificInstituteOfBiologyChemistryAndBioresources,
     ScientificInstituteOfPhysicalTechnicalAndComputerSciences,
     FacultyOfArchitectureConstructionAndDecorativeAppliedArts,
@@ -557,10 +718,110 @@ pub struct Cathedra {
 }
 
 impl Cathedra {
+    fn serve_lesson(
+        lesson: &Lesson,
+        teacher: &mut Teacher,
+        student_group: &mut StudentGroup,
+        all_classrooms: &[Classroom],
+        number_of_students_for_lessson: u16,
+    ) {
+        let best_room = Cathedra::get_best_classroom_for_lessson_teacher_group(
+            all_classrooms,
+            teacher,
+            student_group,
+            number_of_students_for_lessson,
+        );
+        let intersection_of_all = intersect_advanced_lessons(
+            &intersect_advanced_lessons(
+                &teacher.schedule.advanced_get_free_space().unwrap(),
+                &student_group.schedule.advanced_get_free_space().unwrap(),
+            ),
+            &best_room
+                .unwrap()
+                .schedule
+                .advanced_get_free_space()
+                .unwrap(),
+        );
+        match lesson.times_per_week {
+            1 => {
+                teacher
+                    .schedule
+                    .advanced_put_lesson(lesson.clone(), intersection_of_all[0]); // TEMP тут беремо перший ліпший потім буду визначати найкращий варіант
+                student_group
+                    .schedule
+                    .advanced_put_lesson(lesson.clone(), intersection_of_all[0]);
+            }
+            2 => {
+                // HACK
+                for i in 0..intersection_of_all.len() {
+                    if teacher.schedule.can_toggle(&intersection_of_all[i])
+                        && student_group.schedule.can_toggle(&intersection_of_all[i])
+                    {
+                        teacher
+                            .schedule
+                            .advanced_put_lesson(lesson.clone(), intersection_of_all[0]);
+                        student_group
+                            .schedule
+                            .advanced_put_lesson(lesson.clone(), intersection_of_all[0]);
+                        teacher
+                            .schedule
+                            .advanced_put_lesson(lesson.clone(), intersection_of_all[0].toggle());
+                        student_group
+                            .schedule
+                            .advanced_put_lesson(lesson.clone(), intersection_of_all[0].toggle());
+                    } else {
+                        continue;
+                    }
+                }
+            }
+            _ => unreachable!(),
+        }
+    }
+
+    fn get_best_classroom_for_lessson_teacher_group<'a>(
+        all_classrooms: &'a [Classroom],
+        teacher: &Teacher,
+        student_group: &StudentGroup,
+        number_of_students_for_lessson: u16,
+    ) -> Result<&'a Classroom, String> {
+        let all_rooms_big_enough = all_classrooms
+            .iter()
+            .filter(|room| room.capacity > number_of_students_for_lessson);
+        let teach_and_student_free_space = intersect_advanced_lessons(
+            &teacher.schedule.advanced_get_free_space().unwrap(),
+            &student_group.schedule.advanced_get_free_space().unwrap(),
+        );
+        let classroom_with_beggest_schedule_intersection =
+            all_rooms_big_enough.max_by_key(|room| {
+                intersect_advanced_lessons(
+                    &room.schedule.advanced_get_free_space().unwrap(),
+                    &teach_and_student_free_space,
+                )
+                .len()
+            });
+        match &classroom_with_beggest_schedule_intersection {
+            Some(room) => Ok(room),
+            None => Err("No room to put lesson in".to_string()),
+        }
+    }
+
+    fn get_student_number_for_lesson(&self, lesson: &Lesson) -> u16 {
+        let all_ids = lesson.get_ids();
+        let mut result: u16 = 0;
+        for id in all_ids {
+            result += self.get_group_by_id(id).unwrap().num_members as u16;
+        }
+        result
+    }
+
     fn get_all_group_id(&self) -> Vec<u16> {
         let mut all_group_id: Vec<u16> = Vec::new();
         for s in &self.student_groups {
-            all_group_id.push(s.id);
+            if all_group_id.contains(&s.id) {
+                continue;
+            } else {
+                all_group_id.push(s.id);
+            }
         }
 
         all_group_id
@@ -573,66 +834,6 @@ impl Cathedra {
             }
         }
         None
-    }
-
-    fn get_all_id_teacher_can_handle(&self, name: &str) -> Option<Vec<u16>> {
-        let mut all_id_teacher_can_handle: Vec<u16> = Vec::new();
-        let teacher = self.get_teacher_by_name(name).unwrap();
-        for l in &teacher.lessons {
-            match &l.is_mandatory {
-                IsMandatory::Mandatory(lesson_scope) => match lesson_scope {
-                    LessonScope::University(items) => {
-                        for i in items {
-                            if !all_id_teacher_can_handle.contains(&i) {
-                                all_id_teacher_can_handle.push(*i);
-                            }
-                        }
-                    }
-                    LessonScope::Faculty(items) => {
-                        for i in items {
-                            if !all_id_teacher_can_handle.contains(&i) {
-                                all_id_teacher_can_handle.push(*i);
-                            }
-                        }
-                    }
-                    LessonScope::Cathedra(items) => {
-                        for i in items {
-                            if !all_id_teacher_can_handle.contains(&i) {
-                                all_id_teacher_can_handle.push(*i);
-                            }
-                        }
-                    }
-                },
-                IsMandatory::Elective(lesson_scope) => match lesson_scope {
-                    LessonScope::University(items) => {
-                        for i in items {
-                            if !all_id_teacher_can_handle.contains(&i) {
-                                all_id_teacher_can_handle.push(*i);
-                            }
-                        }
-                    }
-                    LessonScope::Faculty(items) => {
-                        for i in items {
-                            if !all_id_teacher_can_handle.contains(&i) {
-                                all_id_teacher_can_handle.push(*i);
-                            }
-                        }
-                    }
-                    LessonScope::Cathedra(items) => {
-                        for i in items {
-                            if !all_id_teacher_can_handle.contains(&i) {
-                                all_id_teacher_can_handle.push(*i);
-                            }
-                        }
-                    }
-                },
-            }
-        }
-        if all_id_teacher_can_handle.is_empty() {
-            None
-        } else {
-            Some(all_id_teacher_can_handle)
-        }
     }
 
     fn get_group_by_id(&self, id: u16) -> Option<&StudentGroup> {
