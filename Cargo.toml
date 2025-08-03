@@ -1,7 +1,7 @@
 [package]
 name = "schedule"
-version = "0.1.3"
+version = "0.2.0"
 edition = "2024"
 
 [dependencies]
-# icalendar = "0.17.1" TODO
+# icalendar = "0.17.1" TODO вивід у форматі `icalendar`. Формат підтримується більшістю календарів: Thunderbird Calendar, Google Calendar, Emacs, calcurse

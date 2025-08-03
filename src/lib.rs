@@ -319,48 +319,48 @@ impl Default for Week {
 }
 
 #[derive(Clone, Debug)]
-struct DoubleWeek {
+pub struct DoubleWeek {
     even_week: Week,
     odd_week: Week,
 }
 
-fn advanced_put_lesson_3(
-    schedule1: &mut DoubleWeek,
-    schedule2: &mut DoubleWeek,
-    schedule3: &mut DoubleWeek,
-    lesson: &Lesson,
-    lesson_identifier: AdvancedLessonIdentifier,
-) {
-    /* TODO Result<> */
-    // TEMP, TODO написати макрос який кладе завдання довільній кількості розкладів одночасно.
-    // Такий макрос буде корисний для планування для загально-університетських вибіркових дисциплін
-    match lesson_identifier {
-        AdvancedLessonIdentifier::OddWeek(lesson_identifier) => {
-            schedule1
-                .odd_week
-                .raw_put_lesson(lesson.clone(), lesson_identifier);
-            schedule2
-                .odd_week
-                .raw_put_lesson(lesson.clone(), lesson_identifier);
-            schedule3
-                .odd_week
-                .raw_put_lesson(lesson.clone(), lesson_identifier);
-        }
-        AdvancedLessonIdentifier::EvenWeek(lesson_identifier) => {
-            schedule1
-                .even_week
-                .raw_put_lesson(lesson.clone(), lesson_identifier);
-            schedule2
-                .even_week
-                .raw_put_lesson(lesson.clone(), lesson_identifier);
-            schedule3
-                .even_week
-                .raw_put_lesson(lesson.clone(), lesson_identifier);
+impl DoubleWeek {
+    pub fn advanced_put_lesson_3(
+        schedule1: &mut DoubleWeek,
+        schedule2: &mut DoubleWeek,
+        schedule3: &mut DoubleWeek,
+        lesson: &Lesson,
+        lesson_identifier: AdvancedLessonIdentifier,
+    ) {
+        /* TODO Result<> */
+        // TEMP, TODO написати макрос який кладе завдання довільній кількості розкладів одночасно.
+        // Такий макрос буде корисний для планування для загально-університетських вибіркових дисциплін
+        match lesson_identifier {
+            AdvancedLessonIdentifier::OddWeek(lesson_identifier) => {
+                schedule1
+                    .odd_week
+                    .raw_put_lesson(lesson.clone(), lesson_identifier);
+                schedule2
+                    .odd_week
+                    .raw_put_lesson(lesson.clone(), lesson_identifier);
+                schedule3
+                    .odd_week
+                    .raw_put_lesson(lesson.clone(), lesson_identifier);
+            }
+            AdvancedLessonIdentifier::EvenWeek(lesson_identifier) => {
+                schedule1
+                    .even_week
+                    .raw_put_lesson(lesson.clone(), lesson_identifier);
+                schedule2
+                    .even_week
+                    .raw_put_lesson(lesson.clone(), lesson_identifier);
+                schedule3
+                    .even_week
+                    .raw_put_lesson(lesson.clone(), lesson_identifier);
+            }
         }
     }
-}
 
-impl DoubleWeek {
     fn advanced_put_lesson(&mut self, lesson: Lesson, lesson_identifier: AdvancedLessonIdentifier) {
         match lesson_identifier {
             AdvancedLessonIdentifier::OddWeek(lesson_identifier) => {
@@ -459,13 +459,13 @@ impl Default for DoubleWeek {
     }
 }
 
-#[derive(Clone, Debug)]
-struct Lesson {
-    name: String,
-    the_type: LessonType,
-    is_mandatory: IsMandatory,
-    times_per_week: u8, // 1 або 2
-    complexity: u8, // TEMP placeholder для просунутішого визначення складності заняття. TODO визначення складності по кількості кредитів.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Lesson {
+    pub name: String,
+    pub the_type: LessonType,
+    pub is_mandatory: IsMandatory,
+    pub times_per_week: u8, // 1 або 2
+    pub complexity: u8, // TEMP placeholder для просунутішого визначення складності заняття. TODO визначення складності по кількості кредитів.
 }
 impl Lesson {
     fn get_ids(&self) -> Vec<u16> {
@@ -524,21 +524,21 @@ impl Lesson {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 enum LessonType {
     Lecture,
     Laboratory,
     Practical,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 enum LessonScope {
     University(Vec<u16>), // TODO обробка данних буде відрузнятися в залежності від скопу
     Faculty(Vec<u16>), // при скопі `кафедра` можна почато обробку як тільки отримав данні, інакше потріно очікувати данні з інших кафедер/факультетів.
     Cathedra(Vec<u16>), // чим ширший скоп, тим раніше уроки будуть вбудовані у графіку.
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 enum IsMandatory {
     Mandatory(LessonScope),
     Elective(LessonScope),
@@ -546,7 +546,7 @@ enum IsMandatory {
 
 pub struct Classroom {
     id: u8,
-    schedule: DoubleWeek,
+    pub schedule: DoubleWeek,
     capacity: u16,
     the_type: ClassroomType,
 }
@@ -572,23 +572,23 @@ enum ClassroomType {
     Practical,  // Мала, не забезпечена, аудиторія для практичних занять
 }
 
-#[derive(Debug)]
-struct StudentGroup {
+#[derive(Debug, Clone)]
+pub struct StudentGroup {
     id: u16,
-    schedule: DoubleWeek,
+    pub schedule: DoubleWeek,
     num_members: u8,
 }
 
-#[derive(Debug)]
-struct Teacher {
+#[derive(Debug, Clone)]
+pub struct Teacher {
     name: String,
-    schedule: DoubleWeek,
+    pub schedule: DoubleWeek,
     specialization: Vec<TeacherSpecialization>,
     lessons: Vec<Lesson>,
 }
 
 impl Teacher {
-    fn can_serve_id(&self, id: u16) -> bool {
+    pub fn can_serve_id(&self, id: u16) -> bool {
         for l in &self.lessons {
             if l.get_ids().contains(&id) {
                 return true;
@@ -597,7 +597,10 @@ impl Teacher {
         false
     }
 
-    fn pop_lessons_to_be_served(&mut self, student_group: StudentGroup) -> Result<&Lesson, String> {
+    pub fn pop_lessons_to_be_served(
+        &mut self,
+        student_group: StudentGroup,
+    ) -> Result<&Lesson, String> {
         let all_lessons_teach_can_serve_to_group = self.get_lessons_for_id(student_group.id);
         match all_lessons_teach_can_serve_to_group {
             Some(mut leson) => match leson.pop() {
@@ -608,7 +611,7 @@ impl Teacher {
         }
     }
 
-    fn get_lessons_for_id(&self, id: u16) -> Option<Vec<&Lesson>> {
+    pub fn get_lessons_for_id(&self, id: u16) -> Option<Vec<&Lesson>> {
         let mut all_lessons_for_id: Vec<&Lesson> = Vec::new();
         for lesson in &self.lessons {
             if lesson.get_ids().contains(&id) {
@@ -682,7 +685,7 @@ impl Teacher {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum TeacherSpecialization {
     Lecturer,
     Practician,
@@ -710,15 +713,16 @@ pub enum Subject {
     Laboratory,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Cathedra {
-    name: String,
-    teachers: Vec<Teacher>,
-    student_groups: Vec<StudentGroup>,
+    pub name: String,
+    pub teachers: Vec<Teacher>,
+    pub student_groups: Vec<StudentGroup>,
 }
 
 impl Cathedra {
-    fn serve_lesson(
+    pub fn serve_lesson(
+        // FIXME `unwrap on None`
         lesson: &Lesson,
         teacher: &mut Teacher,
         student_group: &mut StudentGroup,
@@ -744,9 +748,10 @@ impl Cathedra {
         );
         match lesson.times_per_week {
             1 => {
+                // HACK
                 teacher
                     .schedule
-                    .advanced_put_lesson(lesson.clone(), intersection_of_all[0]); // TEMP тут беремо перший ліпший потім буду визначати найкращий варіант
+                    .advanced_put_lesson(lesson.clone(), intersection_of_all[0]); // HACK тут беремо перший ліпший потім буду визначати найкращий варіант
                 student_group
                     .schedule
                     .advanced_put_lesson(lesson.clone(), intersection_of_all[0]);
@@ -805,16 +810,22 @@ impl Cathedra {
         }
     }
 
-    fn get_student_number_for_lesson(&self, lesson: &Lesson) -> u16 {
+    pub fn get_student_number_for_lesson(
+        &self,
+        lesson: &Lesson,
+        all_cathedras: &[Cathedra],
+    ) -> u16 {
         let all_ids = lesson.get_ids();
         let mut result: u16 = 0;
         for id in all_ids {
-            result += self.get_group_by_id(id).unwrap().num_members as u16;
+            result += Cathedra::multi_cathedra_get_group_by_id(id, all_cathedras)
+                .unwrap()
+                .num_members as u16;
         }
         result
     }
 
-    fn get_all_group_id(&self) -> Vec<u16> {
+    pub fn get_all_group_id(&self) -> Vec<u16> {
         let mut all_group_id: Vec<u16> = Vec::new();
         for s in &self.student_groups {
             if all_group_id.contains(&s.id) {
@@ -827,6 +838,15 @@ impl Cathedra {
         all_group_id
     }
 
+    pub fn get_teacher_by_lesson(&self, lesson: &Lesson) -> Result<&Teacher, String> {
+        for t in &self.teachers {
+            if t.lessons.contains(lesson) {
+                return Ok(&t);
+            }
+        }
+        Err("Did't found any teachers by lesson".to_string())
+    }
+
     fn get_teacher_by_name(&self, name: &str) -> Option<&Teacher> {
         for t in &self.teachers {
             if t.name == name {
@@ -836,11 +856,27 @@ impl Cathedra {
         None
     }
 
-    fn get_group_by_id(&self, id: u16) -> Option<&StudentGroup> {
+    pub fn multi_cathedra_get_group_by_id(
+        id: u16,
+        all_cathedras: &[Cathedra],
+    ) -> Option<&StudentGroup> {
+        for cathedra in all_cathedras {
+            let group = cathedra.get_group_by_id(id);
+            match group {
+                Some(l) => return Some(l),
+                None => {
+                    continue;
+                }
+            }
+        }
+        None
+    }
+
+    pub fn get_group_by_id(&self, id: u16) -> Option<&StudentGroup> {
         let all_groups = &self.student_groups;
         for ag in all_groups {
             if ag.id == id {
-                Some(ag);
+                return Some(ag);
             } else {
                 continue;
             }
